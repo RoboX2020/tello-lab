@@ -55,7 +55,7 @@ code are meant to be replaced with your own.
 
 ## Credits
 
-Course material and example code by Prajval Arora. The swarm modules build on
+Course material and example code by Prajval Arora and Sai Srinivas Tatwik Meesala. The swarm modules build on
 the open-source [TelloEduSwarmSearch](https://github.com/dbaldwin/TelloEduSwarmSearch)
 project by Dave Walker (see `downloads/code/TelloEduSwarmSearch/LICENSE`).
 The person-detection model in Module 7 is Google's SSD MobileNet v2 from the

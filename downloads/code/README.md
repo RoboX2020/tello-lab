@@ -59,4 +59,4 @@ Keep the resulting `ssd_mobilenet_v2_coco_2018_03_29/` folder next to
 
 Multi-drone library: TelloEduSwarmSearch by Dave Walker (MIT, see
 TelloEduSwarmSearch/LICENSE). Single-drone control: djitellopy
-(https://github.com/damiafuentes/DJITelloPy). Course: Prajval Arora.
+(https://github.com/damiafuentes/DJITelloPy). Course: Prajval Arora and Sai Srinivas Tatwik Meesala.
