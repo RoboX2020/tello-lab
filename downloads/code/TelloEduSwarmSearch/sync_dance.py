@@ -1,7 +1,7 @@
 from fly_tello import FlyTello
 
-my_tellos = ['0TQ3XXXXXXXXXX',  # 1 - your first drone's serial
-             '0TQ3YYYYYYYYYY']  # 2 - your second drone's serial
+my_tellos = ['0TQ3XXXXXXXXXX',  # 1 - Yellow
+             '0TQ3YYYYYYYYYY']  # 2 - Blue
 
 with FlyTello(my_tellos) as fly:
     fly.takeoff()

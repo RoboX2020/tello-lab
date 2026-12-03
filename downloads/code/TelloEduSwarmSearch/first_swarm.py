@@ -1,7 +1,7 @@
 from fly_tello import FlyTello
 
-my_tellos = ['0TQ3XXXXXXXXXX',  # 1 - your first drone's serial
-             '0TQ3YYYYYYYYYY']  # 2 - your second drone's serial
+my_tellos = ['0TQ3XXXXXXXXXX',  # 1 - Yellow
+             '0TQ3YYYYYYYYYY']  # 2 - Blue
 
 # The "with" block is a safety net: if anything raises an exception inside it,
 # FlyTello lands every drone before exiting.

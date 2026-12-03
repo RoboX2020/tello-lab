@@ -34,7 +34,7 @@ with FlyTello(my_tellos) as fly:
     fly.reorient(height=100, pad='m-2')
     fly.straight(x=75, y=75, z=0, speed=100)
     fly.curve(x1=-55, y1=-20, z1=0, x2=-75, y2=-75, z2=0, speed=60)
-    
+
     with fly.sync_these():
         fly.rotate_cw(angle=360, tello=1)
         fly.rotate_ccw(angle=360, tello=2)

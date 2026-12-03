@@ -102,21 +102,29 @@
         <pre><code>from fly_tello import FlyTello
 my_tellos = list()
 
+
 #
 # SIMPLE EXAMPLE - SINGLE TELLO WITH MISSION PAD
 #
-# SETUP: Tello on Mission Pad, facing in direction of the pad
+# SETUP: Tello on Mission Pad, facing in direction of the pad - goes max 50cm left and 100cm forward - takes ~45sec
+#
+
+#
+# MAIN FLIGHT CONTROL LOGIC
 #
 
 # Define the Tello's we're using, in the order we want them numbered
-my_tellos.append('0TQ3XXXXXXXXXX')  # 1 - your drone's serial
+my_tellos.append('0TQ3XXXXXXXXXX')  # 1-Yellow
+# my_tellos.append('0TQ3XXXXXXXXXX')  # 2-Blue
+# my_tellos.append('0TQ3YYYYYYYYYY')  # 3-Green
+# my_tellos.append('0TQ3ZZZZZZZZZZ')  # 4-Red
 
 # Control the flight
 with FlyTello(my_tellos) as fly:
     fly.takeoff()
     fly.forward(dist=50)
     fly.back(dist=50)
-    fly.reorient(height=100, pad='m-2')   # re-center over the pad
+    fly.reorient(height=100, pad='m-2')
     fly.left(dist=50)
     fly.flip(direction='right')
     fly.reorient(height=100, pad='m-2')
@@ -157,37 +165,49 @@ with FlyTello(my_tellos) as fly:
         <pre><code>from fly_tello import FlyTello
 my_tellos = list()
 
+
 #
-# TWO TELLOs INDEPENDENTLY SEARCHING FOR MISSION PADS, IN AN OUTWARD SPIRAL.
+# SIMPLE EXAMPLE - TWO TELLOs INDEPENDENTLY SEARCHING FOR MISSION PADS, IN AN OUTWARD SPIRAL PATTERN.
 #
-# PHYSICAL SETUP: Two Tellos back to back, ~30-50 cm apart,
-# with mission pads scattered roughly around.
+# PHYSICAL SETUP: Two Tellos back to back, ~30-50cm apart, with mission pads scattered roughly around.
 #
 
-def threaded_search(tello, pad_id):
-    """One drone's independent mission: spiral out and look for its pad."""
-    found = fly.search_spiral(dist=50, spirals=2, height=100, speed=100,
-                              pad=pad_id, tello=tello)
+
+#
+# INDIVIDUAL BEHAVIOURAL FUNCTIONS
+#
+
+def threaded_search_test(tello, pad_id):
+    """ This function defines Tello behaviour for the search itself, when each Tello is searching independently. """
+    found = fly.search_spiral(dist=50, spirals=2, height=100, speed=100, pad=pad_id, tello=tello)
     if found:
-        print('[Search] Tello %d found the mission pad!' % tello)
-        # Drop low over the pad for an accurate landing.
+        print('[Search]Tello %d Found the Mission Pad!' % tello)
+        # Hover at low-level directly over the pad, to make an accurate landing
         fly.reorient(height=40, pad=pad_id, tello=tello, sync=False)
         fly.land(tello=tello)
         fly.flight_complete(tello=tello)
 
-# Define the Tellos, in the order we want them numbered
-my_tellos.append('0TQ3XXXXXXXXXX')  # 1 - Yellow
-my_tellos.append('0TQ3YYYYYYYYYY')  # 2 - Blue
 
+#
+# MAIN FLIGHT CONTROL LOGIC
+#
+
+# Define the Tello's we're using, in the order we want them numbered
+my_tellos.append('0TQ3XXXXXXXXXX')  # 1-Yellow
+my_tellos.append('0TQ3YYYYYYYYYY')  # 2-Blue
+# my_tellos.append('0TQ3ZZZZZZZZZZ')  # 3-Green
+# my_tellos.append('0TQ3WWWWWWWWWW')  # 4-Red
+
+# Control the flight
 with FlyTello(my_tellos) as fly:
     fly.pad_detection_on()
     fly.set_pad_detection(direction='downward')
     fly.takeoff()
     with fly.individual_behaviours():
-        # Each drone runs threaded_search() on its own thread, searching for
-        # its own pad. A drone that finds its pad lands and ignores later commands.
-        fly.run_individual(threaded_search, tello_num=1, pad_id='m1')
-        fly.run_individual(threaded_search, tello_num=2, pad_id='m2')
+        # Tellos will each fly independently, as defined in the function above.  If they find their own mission pad they
+        #  will land and ignore any later commands.  Otherwise, they will continue after the with statement ends.
+        fly.run_individual(threaded_search_test, tello_num=1, pad_id='m1')
+        fly.run_individual(threaded_search_test, tello_num=2, pad_id='m2')
     fly.land()</code></pre>
       </div>
 
