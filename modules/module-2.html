@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Module 2: Setup &amp; your first flight program - Tello Drone Lab</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="site-name" href="../index.html">Tello<span>Drone</span>Lab</a>
+      <nav>
+        <a href="../index.html">Home</a>
+        <a href="module-1.html" class="active">Modules</a>
+        <a href="../index.html#downloads">Downloads</a>
+        <a href="../index.html#safety">Safety</a>
+              <a href="https://github.com/RoboX2020/tello-lab">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page has-nav">
+
+    <aside class="section-nav">
+      <div class="nav-title">Module 2</div>
+      <a href="#objectives">What you will learn</a>
+      <a href="#before">Before you start</a>
+      <a href="#vocab">Key vocabulary</a>
+      <a href="#install">Install the tools</a>
+      <a href="#first-program">The first flight program</a>
+      <a href="#run">Run it</a>
+      <a href="#trouble">Troubleshooting</a>
+      <a href="#yourturn">Your turn</a>
+    </aside>
+
+    <div class="content">
+
+      <div class="module-head">
+        <div class="kicker">Module 2 · Basics</div>
+        <h1>Setup &amp; your first flight program</h1>
+        <p class="lede">
+          Install the Python tools, then run a twenty-line script that connects to the drone,
+          checks its battery, takes off, hovers for three seconds and lands. This is the exact
+          first program this course's codebase started with.
+        </p>
+        <div class="meta">
+          <span>~1 hour</span>
+          <span>First flight</span>
+          <span>djitellopy</span>
+          <span>1 drone, direct hotspot</span>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <span class="callout-title">Before any takeoff</span>
+        Propeller guards on. Two meters of clear space in every direction. Nobody reaching toward
+        the drone while it is powered. Review the <a href="../index.html#safety">safety rules</a> once now -
+        they apply to every module.
+      </div>
+
+      <h2 id="objectives">What you will learn</h2>
+      <ul>
+        <li>Set up a clean Python environment for drone code</li>
+        <li>Install and use the <code>djitellopy</code> library</li>
+        <li>Connect, read the battery, take off, hover and land - from code</li>
+        <li>Build the battery safety check into every flight script you write</li>
+      </ul>
+
+      <h2 id="before">Before you start</h2>
+      <ul>
+        <li>Module 1 complete: your computer connects to the drone's <code>TELLO-XXXXXX</code> hotspot</li>
+        <li>Python 3.8 or newer installed (<code>python3 --version</code> in a terminal to check)</li>
+        <li>The drone charged and on, computer joined to its hotspot</li>
+      </ul>
+
+      <h2 id="vocab">Key vocabulary</h2>
+      <ul>
+        <li><strong>venv (virtual environment)</strong> - a private folder of Python packages for one project, so drone packages never fight with anything else on your computer.</li>
+        <li><strong>pip</strong> - Python's package installer.</li>
+        <li><strong>djitellopy</strong> - the friendly open-source library that turns <code>drone.takeoff()</code> into the UDP commands you met in Module 1.</li>
+        <li><strong>Blocking command</strong> - a call that waits until the drone confirms it finished before your program continues.</li>
+      </ul>
+
+      <h2 id="install">Install the tools</h2>
+      <p>Open a terminal and create a project folder with a virtual environment:</p>
+
+      <div class="codeblock">
+        <div class="filename">Terminal - macOS / Linux</div>
+        <pre><code>mkdir tello-lab && cd tello-lab
+python3 -m venv venv
+source venv/bin/activate
+pip install djitellopy</code></pre>
+      </div>
+
+      <div class="codeblock">
+        <div class="filename">Terminal - Windows (PowerShell)</div>
+        <pre><code>mkdir tello-lab; cd tello-lab
+python -m venv venv
+venv\Scripts\Activate.ps1
+pip install djitellopy</code></pre>
+      </div>
+
+      <div class="callout note">
+        <span class="callout-title">Note</span>
+        <code>djitellopy</code> pulls in <code>numpy</code>, <code>opencv-python</code> and <code>av</code> (video
+        decoding) by itself. You only need the extra packages for later modules, and each module
+        tells you when. From now on, activate the venv every time you work: <code>source venv/bin/activate</code>
+        (or the Windows line above).
+      </div>
+
+      <h2 id="first-program">The first flight program</h2>
+      <p>
+        Save this as <code>test_drone.py</code>. Read it top to bottom before running - it is short,
+        and every line earns its place:
+      </p>
+
+      <div class="codeblock">
+        <div class="filename">test_drone.py</div>
+        <pre><code>from djitellopy import Tello
+import time
+
+def main():
+    print("Initializing Tello drone...")
+    drone = Tello()
+
+    print("Connecting to drone...")
+    # This requires your computer to be connected to the Tello's Wi-Fi network
+    drone.connect()
+
+    # Check the battery level
+    battery = drone.get_battery()
+    print(f"Battery Life: {battery}%")
+
+    if battery &lt; 20:
+        print("Battery too low for safe takeoff. Exiting.")
+        return
+
+    print("Taking off...")
+    drone.takeoff()
+
+    # Hover for 3 seconds
+    time.sleep(3)
+
+    print("Landing...")
+    drone.land()
+
+    print("Test complete!")
+
+if __name__ == "__main__":
+    main()</code></pre>
+      </div>
+
+      <p>What each piece does:</p>
+      <ul>
+        <li><code>Tello()</code> creates the drone object. No connection yet.</li>
+        <li><code>drone.connect()</code> puts the drone in SDK (command) mode. It only works if your computer is on the drone's hotspot.</li>
+        <li><code>drone.get_battery()</code> asks for the charge level. <strong>The check that follows is a habit, not decoration:</strong> under 20% the drone can misbehave, so the program refuses to fly.</li>
+        <li><code>drone.takeoff()</code> climbs to roughly 50 cm and holds position.</li>
+        <li><code>time.sleep(3)</code> leaves it hovering for three seconds.</li>
+        <li><code>drone.land()</code> brings it down gently.</li>
+      </ul>
+
+      <h2 id="run">Run it</h2>
+      <ol>
+        <li>Drone on a clear patch of floor, powered, LED blinking.</li>
+        <li>Computer joined to the <code>TELLO-XXXXXX</code> network.</li>
+        <li>Stand back, then run:</li>
+      </ol>
+      <div class="codeblock without-name">
+        <pre><code>python test_drone.py</code></pre>
+      </div>
+      <div class="callout check">
+        <span class="callout-title">Checkpoint</span>
+        The terminal prints the battery level, the drone rises to about knee height, hangs in the
+        air for three seconds, lands by itself, and you see <code>Test complete!</code>. You just flew a
+        drone with code.
+      </div>
+
+      <h2 id="trouble">Troubleshooting</h2>
+      <table>
+        <tr><th>Symptom</th><th>Most likely cause and fix</th></tr>
+        <tr>
+          <td><code>connect()</code> hangs or errors</td>
+          <td>You are not on the drone's Wi-Fi. Check the network name. Also turn the drone off and on - it drops stale connections.</td>
+        </tr>
+        <tr>
+          <td>"Battery too low" but the battery is charged</td>
+          <td>Re-seat the battery and retry. A loose battery reports odd values.</td>
+        </tr>
+        <tr>
+          <td>Takeoff command returns an error</td>
+          <td>Usually low battery, or the downward sensors cannot see (too dark / featureless floor). Move somewhere brighter with a patterned floor.</td>
+        </tr>
+        <tr>
+          <td>It worked once, now nothing responds</td>
+          <td>Another program may still be holding the command port. Close old terminals, power-cycle the drone, reconnect.</td>
+        </tr>
+      </table>
+
+      <div class="your-turn" id="yourturn">
+        <h3>Your turn</h3>
+        <ol>
+          <li>Change the hover from 3 to 5 seconds. Trivial edit, but fly it - noticing the drone hold position teaches you how good the downward sensors are.</li>
+          <li>Add <code>print(drone.query_sdk_version())</code> and <code>print(drone.query_wifi_signal_noise_ratio())</code> before takeoff. What firmware and Wi-Fi signal do you get?</li>
+          <li>Add a second check: if the battery is between 20% and 40%, print a warning that flight time will be short, but still fly.</li>
+          <li>Write down the battery before and after this short flight. Roughly how many minutes of hovering would a full battery give?</li>
+        </ol>
+      </div>
+
+      <div class="prevnext">
+        <a href="module-1.html"><span class="dir">Previous - Module 1</span><br><span class="name">Meet the Tello EDU &amp; connect to its hotspot</span></a>
+        <a href="module-3.html" style="text-align:right;"><span class="dir">Next - Module 3</span><br><span class="name">Flight moves &amp; missions</span></a>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Tello Drone Lab · a <a href="https://www.prajvalarora.com">prajvalarora.com</a> project</p>
+  </footer>
+
+  <script src="../js/site.js"></script>
+</body>
+</html>

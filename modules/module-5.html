@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Module 5: Fly multiple drones - Tello Drone Lab</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="site-name" href="../index.html">Tello<span>Drone</span>Lab</a>
+      <nav>
+        <a href="../index.html">Home</a>
+        <a href="module-1.html" class="active">Modules</a>
+        <a href="../index.html#downloads">Downloads</a>
+        <a href="../index.html#safety">Safety</a>
+              <a href="https://github.com/RoboX2020/tello-lab">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page has-nav">
+
+    <aside class="section-nav">
+      <div class="nav-title">Module 5</div>
+      <a href="#objectives">What you will learn</a>
+      <a href="#before">Before you start</a>
+      <a href="#vocab">Key vocabulary</a>
+      <a href="#library">How FlyTello thinks</a>
+      <a href="#first-swarm">First swarm flight</a>
+      <a href="#sync">Different moves, same moment</a>
+      <a href="#safety">Swarm safety</a>
+      <a href="#yourturn">Your turn</a>
+    </aside>
+
+    <div class="content">
+
+      <div class="module-head">
+        <div class="kicker">Module 5 · Intermediate</div>
+        <h1>Fly multiple drones</h1>
+        <p class="lede">
+          Two or more drones, one program. You will number your fleet by serial number, take off
+          together, and then give each drone a different move at the same moment - the foundation
+          of every swarm behavior.
+        </p>
+        <div class="meta">
+          <span>~1.5 hours</span>
+          <span>FlyTello library</span>
+          <span>2+ Tello EDUs</span>
+          <span>Station mode (Module 4)</span>
+        </div>
+      </div>
+
+      <h2 id="objectives">What you will learn</h2>
+      <ul>
+        <li>How the FlyTello library finds and numbers drones on a shared network</li>
+        <li>Fleet-wide commands vs. single-drone commands</li>
+        <li>Synchronized mixed moves with <code>sync_these()</code></li>
+        <li>Why the context manager is your safety net</li>
+      </ul>
+
+      <h2 id="before">Before you start</h2>
+      <ul>
+        <li>Module 4 complete: every drone and your computer join the same router</li>
+        <li>The <code>TelloEduSwarmSearch</code> library files next to your script, with <code>netifaces</code> and <code>netaddr</code> installed</li>
+        <li>Your serial-number table: each drone's serial and the number you want it to have</li>
+        <li>A big clear floor: at least half a meter between parked drones, and no obstacles in the flight area</li>
+      </ul>
+
+      <h2 id="vocab">Key vocabulary</h2>
+      <ul>
+        <li><strong>Swarm</strong> - several drones flown by one program.</li>
+        <li><strong>Tello number</strong> - the drone's position in your serial list: first serial is Tello 1, second is Tello 2.</li>
+        <li><strong>Sync</strong> - waiting until every drone has finished its current move before anything new starts.</li>
+        <li><strong>Context manager</strong> - the <code>with FlyTello(...) as fly:</code> block. It guarantees a landing command if your code crashes.</li>
+      </ul>
+
+      <h2 id="library">How FlyTello thinks</h2>
+      <p>
+        When a <code>FlyTello</code> starts, it scans the local network for drones, asks each one for its
+        serial number, and matches them against your list. The order of <em>your list</em> defines the
+        numbering used everywhere after:
+      </p>
+      <div class="codeblock without-name">
+        <pre><code>my_tellos = ['0TQ3XXXXXXXXXX',  # 1 - Yellow
+             '0TQ3YYYYYYYYYY']  # 2 - Blue</code></pre>
+      </div>
+      <p>
+        From then on, nearly every command accepts <code>tello=</code>: <code>'All'</code> (the default) for the
+        whole fleet, or a number like <code>tello=1</code> for one drone. If a listed serial is missing
+        from the network, the library tells you at startup instead of failing mid-flight.
+      </p>
+
+      <h2 id="first-swarm">First swarm flight</h2>
+      <p>
+        Park both drones facing the same direction, at least half a meter apart. This program takes
+        the fleet up, moves it forward and back as one, and lands:
+      </p>
+
+      <div class="codeblock">
+        <div class="filename">first_swarm.py</div>
+        <pre><code>from fly_tello import FlyTello
+
+my_tellos = ['0TQ3H4W00SK011',  # 1 - Yellow
+             '0TQDFC6EDB4398']  # 2 - Blue
+
+# The "with" block is a safety net: if anything raises an exception inside it,
+# FlyTello lands every drone before exiting.
+with FlyTello(my_tellos) as fly:
+    fly.takeoff()          # both drones take off
+    fly.forward(dist=50)   # both fly forward 50 cm
+    fly.back(dist=50)      # both come back
+    fly.land()             # both land</code></pre>
+      </div>
+
+      <div class="callout check">
+        <span class="callout-title">Checkpoint</span>
+        Both drones lift within a moment of each other, move out and back together, and land.
+        Congratulations - that was a swarm, the smallest one possible.
+      </div>
+
+      <h2 id="sync">Different moves, same moment: <code>sync_these()</code></h2>
+      <p>
+        The interesting swarms are the ones where drones do <em>different</em> things at the <em>same</em>
+        time. Wrap a set of single-drone commands in <code>with fly.sync_these():</code> and the library
+        holds the block until every drone is ready, then releases them together. This routine is
+        adapted from the course's two-drone demo - mirror moves, mirror flips, counter-rotating spins:
+      </p>
+
+      <div class="codeblock">
+        <div class="filename">sync_dance.py</div>
+        <pre><code>from fly_tello import FlyTello
+
+my_tellos = ['0TQ3XXXXXXXXXX',  # 1 - Yellow
+             '0TQ3YYYYYYYYYY']  # 2 - Blue
+
+with FlyTello(my_tellos) as fly:
+    fly.takeoff()
+    fly.forward(dist=50)
+    fly.back(dist=50)
+
+    # Mirror image: drone 1 goes left while drone 2 goes right.
+    # sync_these() makes both moves start at the same moment.
+    with fly.sync_these():
+        fly.left(dist=50, tello=1)
+        fly.right(dist=50, tello=2)
+
+    # Mirror flips: away from each other.
+    with fly.sync_these():
+        fly.flip(direction='right', tello=1)
+        fly.flip(direction='left', tello=2)
+
+    # Counter-rotating full spins.
+    with fly.sync_these():
+        fly.rotate_cw(angle=360, tello=1)
+        fly.rotate_ccw(angle=360, tello=2)
+
+    fly.land()</code></pre>
+      </div>
+
+      <div class="callout note">
+        <span class="callout-title">Why the mirror moves are safe</span>
+        Notice the choreography: drone 1 moves <em>left</em> while drone 2 moves <em>right</em> - they fly
+        <em>apart</em>, not through each other. When you design your own sync block, trace each drone's
+        path on paper first and check the paths never cross.
+      </div>
+
+      <h2 id="safety">Swarm safety</h2>
+      <div class="callout warn">
+        <span class="callout-title">Two drones multiply the risks</span>
+        <ul style="margin: 6px 0 0;">
+          <li>Park drones facing the same direction, at least 0.5 m apart (a meter is better).</li>
+          <li>Plan every <code>sync_these()</code> block on paper: no crossing paths, ever.</li>
+          <li>Flips need battery headroom. One weak battery makes one drone skip a flip while the others flip - plan for the mismatch.</li>
+          <li>Keep one person watching per drone when possible, and everyone outside the flight area.</li>
+        </ul>
+      </div>
+
+      <div class="your-turn" id="yourturn">
+        <h3>Your turn</h3>
+        <ol>
+          <li>Choreograph a 30-second two-drone routine: at least two <code>sync_these()</code> blocks, one fleet-wide move, and a clean landing. Draw every path before flying.</li>
+          <li>Add a third drone. Give it its own move inside one of the sync blocks.</li>
+          <li>Make drone 1 fly a square (Module 3) while drone 2 hovers - then swap. Which library feature makes the swap clean?</li>
+          <li>Deliberately unplug one drone's battery and start the program. How does the library report the missing serial at startup, and why is that better than failing at takeoff?</li>
+        </ol>
+      </div>
+
+      <div class="prevnext">
+        <a href="module-4.html"><span class="dir">Previous - Module 4</span><br><span class="name">Put the drone on a shared Wi-Fi network</span></a>
+        <a href="module-6.html" style="text-align:right;"><span class="dir">Next - Module 6</span><br><span class="name">Swarm coordination &amp; mission-pad search</span></a>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Tello Drone Lab · a <a href="https://www.prajvalarora.com">prajvalarora.com</a> project</p>
+  </footer>
+
+  <script src="../js/site.js"></script>
+</body>
+</html>

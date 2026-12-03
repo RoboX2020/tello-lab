@@ -1,0 +1,6 @@
+# Tello Drone Lab - Python packages
+djitellopy        # one-drone control (Modules 2-3, 7)
+netifaces         # network discovery for the swarm library (Modules 4-6)
+netaddr           # subnet math for the swarm library (Modules 4-6)
+opencv-python     # camera + vision (Module 7)
+numpy             # frame math (Module 7)

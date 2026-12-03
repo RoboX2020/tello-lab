@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Module 6: Swarm coordination &amp; mission-pad search - Tello Drone Lab</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="site-name" href="../index.html">Tello<span>Drone</span>Lab</a>
+      <nav>
+        <a href="../index.html">Home</a>
+        <a href="module-1.html" class="active">Modules</a>
+        <a href="../index.html#downloads">Downloads</a>
+        <a href="../index.html#safety">Safety</a>
+              <a href="https://github.com/RoboX2020/tello-lab">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page has-nav">
+
+    <aside class="section-nav">
+      <div class="nav-title">Module 6</div>
+      <a href="#objectives">What you will learn</a>
+      <a href="#vocab">Key vocabulary</a>
+      <a href="#pads">Mission pads</a>
+      <a href="#single">Single-drone pad mission</a>
+      <a href="#search">Independent swarm search</a>
+      <a href="#emergency">The emergency-stop drill</a>
+      <a href="#yourturn">Your turn</a>
+    </aside>
+
+    <div class="content">
+
+      <div class="module-head">
+        <div class="kicker">Module 6 · Intermediate</div>
+        <h1>Swarm coordination &amp; mission-pad search</h1>
+        <p class="lede">
+          Give the swarm eyes of a sort: mission pads let each drone know exactly where it is.
+          You will re-center drones over pads mid-flight, run spiral searches for pads, and let
+          every drone fly its own independent mission in parallel.
+        </p>
+        <div class="meta">
+          <span>~2 hours</span>
+          <span>Mission pads required</span>
+          <span>1-2+ Tello EDUs</span>
+          <span>Station mode (Module 4)</span>
+        </div>
+      </div>
+
+      <h2 id="objectives">What you will learn</h2>
+      <ul>
+        <li>What mission pads are and how the EDU uses them for positioning</li>
+        <li>Re-centering over a pad with <code>reorient()</code> to cancel drift</li>
+        <li>Pad searches with <code>search_spiral()</code> and <code>search_pattern()</code></li>
+        <li>Truly independent per-drone missions with <code>individual_behaviours()</code></li>
+        <li>The emergency-stop tool, and when to use it</li>
+      </ul>
+
+      <h2 id="vocab">Key vocabulary</h2>
+      <ul>
+        <li><strong>Mission pad</strong> - a printed marker card (ships with the EDU) that the downward camera recognizes. Each pad has an ID like <code>m1</code>, <code>m2</code>, ..., <code>m8</code>.</li>
+        <li><strong>Pad detection</strong> - the onboard mode that watches for pads and reports pad-relative coordinates. Off by default; your code turns it on.</li>
+        <li><strong>Reorient</strong> - FlyTello's helper that centers the drone over a pad it can see, restoring an exact known position.</li>
+        <li><strong>Independent behavior</strong> - a function each drone runs on its own thread, in parallel with the others.</li>
+      </ul>
+
+      <h2 id="pads">Mission pads: position you can trust</h2>
+      <p>
+        Module 3 ended with drift: after a few moves, the drone's idea of its position and the truth
+        quietly disagree. Mission pads fix that. When pad detection is on and the downward camera
+        sees a pad, the drone reports its exact position relative to that pad - and FlyTello's
+        <code>reorient()</code> uses that to park the drone precisely over the pad:
+      </p>
+      <div class="codeblock without-name">
+        <pre><code>with FlyTello(my_tellos) as fly:
+    fly.pad_detection_on()                    # start watching for pads
+    fly.set_pad_detection(direction='downward')  # use the downward camera
+    fly.takeoff()
+    fly.reorient(height=100, pad='m-2')       # center over mission pad m-2 at 1 m height</code></pre>
+      </div>
+      <div class="callout note">
+        <span class="callout-title">The habit that makes long missions work</span>
+        From the course's own flight scripts: insert <code>fly.reorient(...)</code> between phases of a
+        mission. Each reorient erases the drift that accumulated since the last one, so errors never
+        get the chance to add up.
+      </div>
+
+      <h2 id="single">Single-drone pad mission</h2>
+      <p>
+        This is the course's own demo script, flown with one drone and one pad. Setup: the Tello sits
+        on mission pad m-2, facing the same direction as the pad. It visits a short routine of moves,
+        curves and flips, re-centering over the pad between phases:
+      </p>
+
+      <div class="codeblock">
+        <div class="filename">demo_single.py</div>
+        <pre><code>from fly_tello import FlyTello
+my_tellos = list()
+
+#
+# SIMPLE EXAMPLE - SINGLE TELLO WITH MISSION PAD
+#
+# SETUP: Tello on Mission Pad, facing in direction of the pad
+#
+
+# Define the Tello's we're using, in the order we want them numbered
+my_tellos.append('0TQ3XXXXXXXXXX')  # 1 - your drone's serial
+
+# Control the flight
+with FlyTello(my_tellos) as fly:
+    fly.takeoff()
+    fly.forward(dist=50)
+    fly.back(dist=50)
+    fly.reorient(height=100, pad='m-2')   # re-center over the pad
+    fly.left(dist=50)
+    fly.flip(direction='right')
+    fly.reorient(height=100, pad='m-2')
+    fly.curve(x1=50, y1=30, z1=0, x2=100, y2=30, z2=-20, speed=60)
+    fly.curve(x1=-50, y1=-30, z1=0, x2=-100, y2=-30, z2=20, speed=60)
+    fly.reorient(height=100, pad='m-2')
+    fly.rotate_cw(angle=360, tello=1)
+    fly.straight_from_pad(x=30, y=0, z=75, speed=100, pad='m-2')
+    fly.flip(direction='back')
+    fly.reorient(height=50, pad='m-2')
+    fly.land()</code></pre>
+      </div>
+
+      <p>
+        Two commands here go beyond plain moves: <code>curve()</code> flies an arc between two offset
+        points (the drone must be able to see the geometry - bad arc radii are the most common cause
+        of a refused command), and <code>straight_from_pad()</code> flies to a point <em>measured from the
+        pad</em>, not from wherever the drone happens to be.
+      </p>
+
+      <div class="callout check">
+        <span class="callout-title">Checkpoint</span>
+        The drone completes the routine and, thanks to the reorients, finishes within a few
+        centimeters of the pad center instead of drifting away over the flight.
+      </div>
+
+      <h2 id="search">Independent swarm search</h2>
+      <p>
+        Real search missions do not sync drones - each one searches its own area. FlyTello models
+        this with <code>individual_behaviours()</code>: you write one function describing a single drone's
+        mission, and every drone runs it in parallel, with its own arguments. In this adapted demo,
+        two drones spiral outward from their takeoff spots, each hunting for a different mission pad.
+        The first to find its pad lands on it:
+      </p>
+
+      <div class="codeblock">
+        <div class="filename">demo_search.py</div>
+        <pre><code>from fly_tello import FlyTello
+my_tellos = list()
+
+#
+# TWO TELLOs INDEPENDENTLY SEARCHING FOR MISSION PADS, IN AN OUTWARD SPIRAL.
+#
+# PHYSICAL SETUP: Two Tellos back to back, ~30-50 cm apart,
+# with mission pads scattered roughly around.
+#
+
+def threaded_search(tello, pad_id):
+    """One drone's independent mission: spiral out and look for its pad."""
+    found = fly.search_spiral(dist=50, spirals=2, height=100, speed=100,
+                              pad=pad_id, tello=tello)
+    if found:
+        print('[Search] Tello %d found the mission pad!' % tello)
+        # Drop low over the pad for an accurate landing.
+        fly.reorient(height=40, pad=pad_id, tello=tello, sync=False)
+        fly.land(tello=tello)
+        fly.flight_complete(tello=tello)
+
+# Define the Tellos, in the order we want them numbered
+my_tellos.append('0TQ3XXXXXXXXXX')  # 1 - Yellow
+my_tellos.append('0TQ3YYYYYYYYYY')  # 2 - Blue
+
+with FlyTello(my_tellos) as fly:
+    fly.pad_detection_on()
+    fly.set_pad_detection(direction='downward')
+    fly.takeoff()
+    with fly.individual_behaviours():
+        # Each drone runs threaded_search() on its own thread, searching for
+        # its own pad. A drone that finds its pad lands and ignores later commands.
+        fly.run_individual(threaded_search, tello_num=1, pad_id='m1')
+        fly.run_individual(threaded_search, tello_num=2, pad_id='m2')
+    fly.land()</code></pre>
+      </div>
+
+      <p>
+        Notice what is new: <code>search_spiral()</code> bundles a whole search strategy into one call and
+        answers <code>True</code>/<code>False</code>; <code>run_individual()</code> passes per-drone arguments
+        (<code>pad_id='m1'</code> vs <code>'m2'</code>); and <code>flight_complete()</code> lets a finished drone
+        sit out the rest of the program. There is also <code>search_pattern()</code>, which takes your own
+        list of waypoints instead of a spiral.
+      </p>
+
+      <h2 id="emergency">The emergency-stop drill</h2>
+      <p>
+        With several drones in the air you need a stop that does not depend on your main program
+        still running. The starter package includes <code>emergency_stop.py</code>: a standalone script
+        that scans the network and fires the SDK <code>emergency</code> command at every drone it finds.
+        The command kills the motors instantly - the drones drop.
+      </p>
+      <div class="callout warn">
+        <span class="callout-title">Drill this before you need it</span>
+        <ul style="margin: 6px 0 0;">
+          <li>Before every swarm session: open a second terminal with <code>python emergency_stop.py</code> typed and ready.</li>
+          <li><code>emergency</code> cuts the motors <em>in the air</em> - drones will fall and can break. It is for people-at-risk, not for saving a flight.</li>
+          <li>For a bad-but-controlled flight, your first tool is the context manager: crash the program (Ctrl+C raises an exception) and FlyTello lands the fleet.</li>
+        </ul>
+      </div>
+
+      <div class="your-turn" id="yourturn">
+        <h3>Your turn</h3>
+        <ol>
+          <li>Lay out two pads and have one drone take off from pad m-2, visit m-1, and land there. Use <code>straight_from_pad()</code> and a final <code>reorient()</code>.</li>
+          <li>Hide a pad in the flight area (face up, known only roughly). Use <code>search_spiral()</code> from three different takeoff spots. How often is 2 spirals enough? Try 3.</li>
+          <li>Design a search grid for two drones that covers a 3 m x 3 m area without overlapping paths, using <code>search_pattern()</code>. Draw it first, then fly it.</li>
+          <li>Run the emergency-stop drill at 50 cm hover: main program hovering, second terminal ready. Describe exactly what happened to the drone, and reset your expectations for fall damage.</li>
+        </ol>
+      </div>
+
+      <div class="prevnext">
+        <a href="module-5.html"><span class="dir">Previous - Module 5</span><br><span class="name">Fly multiple drones</span></a>
+        <a href="module-7.html" style="text-align:right;"><span class="dir">Next - Module 7</span><br><span class="name">Camera &amp; AI vision</span></a>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Tello Drone Lab · a <a href="https://www.prajvalarora.com">prajvalarora.com</a> project</p>
+  </footer>
+
+  <script src="../js/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,363 @@
+/* ==========================================================================
+   Tello Drone Lab - site styles
+   Plain CSS, no frameworks. Every rule is commented so a student (or future
+   maintainer) can read it, learn from it, and safely change it.
+
+   THE LOOK matches the Robotics Systems Instructional Lab site
+   (robotics-lab-msn.github.io): warm paper background, ASU maroon accents,
+   gold highlights, hairline borders and an engineering-notebook feel.
+   ========================================================================== */
+
+/* ----- Design tokens: one place to change the look of the whole site ----- */
+:root {
+  --bg: #fcfaf6;            /* page background: warm paper white            */
+  --bg-card: #ffffff;       /* cards and panels                             */
+  --ink: #291c22;           /* main text: warm near-black                   */
+  --ink-soft: #62545b;      /* secondary text: soft brown-gray              */
+  --line: #ddcfd2;          /* hairline borders                             */
+  --accent: #8c1d40;        /* ASU maroon: links, highlights, active states */
+  --accent-dark: #6f1732;   /* darker maroon for hover                      */
+  --accent-soft: #f6ecef;   /* pale maroon wash behind highlighted blocks   */
+  --gold: #ffc627;          /* ASU gold: small sparks of highlight          */
+  --gold-soft: #fff6d9;     /* pale gold wash                               */
+  --code-bg: #f0e6df;       /* code block background (warm pale)            */
+  --code-ink: #643416;      /* code block text (dark warm brown)            */
+  --ok: #166534;            /* green: checkpoints                           */
+  --ok-soft: #ecf5ee;
+  --warn: #b42318;          /* red: safety warnings                         */
+  --warn-soft: #fbeeec;
+  --note: #8c1d40;          /* notes use the maroon accent                  */
+  --note-soft: #f5eff1;
+  --radius: 14px;           /* rounded card corners                         */
+  --maxw: 1080px;           /* widest the page content is allowed to grow   */
+}
+
+/* ----- Base ---------------------------------------------------------------- */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.65;
+}
+img, svg { max-width: 100%; }
+a { color: var(--accent); }
+a:hover { color: var(--ink); }
+
+/* ----- Top bar: white masthead with a gold edge, like the lab site -------- */
+.topbar {
+  position: sticky;            /* stays visible while scrolling long modules */
+  top: 0;
+  z-index: 50;
+  background: var(--bg);
+  border-top: 3px solid var(--gold);   /* the ASU gold strip */
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 14px 20px 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.topbar a { text-decoration: none; }
+.topbar .site-name {
+  font-weight: 750;
+  font-size: 24px;
+  letter-spacing: -0.6px;
+  color: var(--ink);
+}
+.topbar .site-name span { color: var(--accent); }
+.topbar nav { margin-left: auto; display: flex; gap: 18px; flex-wrap: wrap; }
+.topbar nav a {
+  padding: 4px 0;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  border-bottom: 2px solid transparent;
+}
+.topbar nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.topbar nav a.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+/* ----- Page layout: content column + (on wide screens) a section nav ------ */
+.page {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 28px 20px 80px;
+  display: grid;
+  grid-template-columns: 1fr;        /* single column on phones */
+  gap: 32px;
+}
+@media (min-width: 1000px) {
+  .page.has-nav { grid-template-columns: 210px 1fr; } /* nav + content */
+}
+.content { max-width: 780px; }
+
+/* ----- Section nav (left rail on module pages) ----------------------------- */
+.section-nav {
+  position: sticky;
+  top: 96px;
+  align-self: start;
+  font-size: 13px;
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
+  display: none;                     /* hidden on small screens */
+}
+@media (min-width: 1000px) { .section-nav { display: block; } }
+.section-nav a {
+  display: block;
+  color: var(--ink-soft);
+  text-decoration: none;
+  padding: 4px 0;
+  border-left: 2px solid transparent;
+  margin-left: -15px;
+  padding-left: 13px;
+}
+.section-nav a:hover { color: var(--ink); }
+.section-nav a.current { color: var(--accent); font-weight: 700; border-left-color: var(--accent); }
+.section-nav .nav-title {
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--accent); margin-bottom: 8px;
+}
+
+/* ----- Hero (home page): light editorial block, not a banner ---------------- */
+.hero {
+  padding: 40px 0 32px;
+  margin-bottom: 36px;
+  border-bottom: 1px solid var(--line);
+}
+.hero h1 { margin: 0 0 12px; font-size: clamp(34px, 4.5vw, 52px); line-height: 1.1; letter-spacing: -1.4px; }
+.hero h1 span { color: var(--accent); }
+.hero p { color: var(--ink-soft); max-width: 640px; margin: 0 0 20px; font-size: 18px; }
+.hero .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* ----- Kicker: the small monospace label above titles ------------------------ */
+.kicker {
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+/* ----- Buttons -------------------------------------------------------------- */
+.btn {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  border: 1px solid transparent;
+}
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { background: var(--accent-dark); color: #fff; }
+.btn-ghost { border-color: var(--ink-soft); color: var(--ink); }
+.btn-ghost:hover { border-color: var(--ink); color: var(--ink); }
+.btn-outline { border-color: var(--accent); color: var(--accent); }
+.btn-outline:hover { background: var(--accent-soft); }
+
+/* ----- Module cards (home page directory) ----------------------------------- */
+.cards { display: grid; grid-template-columns: 1fr; gap: 18px; }
+@media (min-width: 720px) { .cards { grid-template-columns: 1fr 1fr; } }
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+.card:hover { box-shadow: 0 6px 22px rgba(41,28,34,0.08); transform: translateY(-2px); }
+.card h3 { margin: 0 0 8px; font-size: 20px; }
+.card p { margin: 0 0 14px; color: var(--ink-soft); font-size: 15px; flex: 1; }
+.card .card-link { font-weight: 700; text-decoration: none; color: var(--accent); }
+.card .card-link::after { content: " ->"; }
+
+/* ----- Module header block (top of each module page) ------------------------- */
+.module-head {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0 22px;
+  margin-bottom: 28px;
+}
+.module-head h1 { margin: 4px 0 10px; font-size: 32px; line-height: 1.2; letter-spacing: -0.8px; }
+.module-head .lede { color: var(--ink-soft); margin: 0 0 14px; }
+.meta {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  font-size: 13px;
+}
+.meta span {
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 3px 12px;
+  color: var(--accent-dark);
+  font-weight: 600;
+}
+
+/* ----- Content sections ------------------------------------------------------ */
+.content h2 {
+  margin-top: 42px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 24px;
+}
+.content h2:first-of-type { border-top: none; margin-top: 0; }
+.content h3 { font-size: 19px; margin-top: 28px; }
+.content ul, .content ol { padding-left: 24px; }
+.content li { margin-bottom: 6px; }
+.content p, .content li { color: #453a40; }
+.content h2, .content h3, .content h4 { color: var(--ink); }
+
+/* ----- Callout boxes: note, checkpoint, warning ------------------------------ */
+.callout {
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin: 18px 0;
+  font-size: 15.5px;
+  border: 1px solid;
+  border-left-width: 3px;
+}
+.callout .callout-title { font-weight: 800; display: block; margin-bottom: 4px; }
+.callout.note { background: var(--note-soft); border-color: #e3d3d9; }
+.callout.note .callout-title { color: var(--note); }
+.callout.check { background: var(--ok-soft); border-color: #c4e2d0; }
+.callout.check .callout-title { color: var(--ok); }
+.callout.warn { background: var(--warn-soft); border-color: #eec5bf; }
+.callout.warn .callout-title { color: var(--warn); }
+
+/* ----- Code blocks: light warm panels, like the lab site ---------------------- */
+/* Each block is wrapped in .codeblock so we can float a Copy button on it. */
+.codeblock {
+  position: relative;
+  margin: 16px 0;
+}
+.codeblock .filename {
+  background: #e9dcd4;
+  color: var(--ink-soft);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 13px;
+  padding: 6px 14px;
+  border-radius: 8px 8px 0 0;
+  border: 1px solid var(--line);
+  border-bottom: none;
+}
+.codeblock pre {
+  margin: 0;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  border: 1px solid var(--line);
+  padding: 16px;
+  overflow-x: auto;
+  font-size: 14px;
+  line-height: 1.55;
+  border-radius: 0 0 8px 8px;
+}
+.codeblock.without-name pre { border-radius: 8px; }
+.codeblock pre code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.copy-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: var(--bg-card);
+  color: var(--ink-soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12.5px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.copy-btn:hover { background: var(--accent-soft); color: var(--accent-dark); border-color: var(--accent); }
+.copy-btn.copied { background: var(--ok); border-color: var(--ok); color: #fff; }
+
+/* Inline code */
+p code, li code, td code {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+/* ----- Figures ---------------------------------------------------------------- */
+figure { margin: 24px 0; text-align: center; }
+figcaption { font-size: 14px; color: var(--ink-soft); margin-top: 8px; }
+.figure-box {
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+  display: inline-block;
+}
+
+/* ----- Your Turn exercise panel: a pale gold spark ----------------------------- */
+.your-turn {
+  background: var(--gold-soft);
+  border: 1px solid #eedd9a;
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius);
+  padding: 18px 22px;
+  margin: 26px 0;
+}
+.your-turn h3 { margin-top: 0; color: #6b5510; }
+
+/* ----- Downloads table ---------------------------------------------------------- */
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 15px; }
+th, td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: top; }
+th { background: #f0e8e9; color: var(--ink); }
+td { color: #453a40; }
+
+/* ----- Prev / next navigation ----------------------------------------------------- */
+.prevnext {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 48px;
+  flex-wrap: wrap;
+}
+.prevnext a {
+  flex: 1;
+  min-width: 220px;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.prevnext a:hover { border-color: var(--accent); }
+.prevnext .dir { font-size: 12.5px; color: var(--ink-soft); text-transform: uppercase; letter-spacing: 0.06em; }
+.prevnext .name { font-weight: 700; color: var(--accent); }
+
+/* ----- Footer ------------------------------------------------------------------------ */
+.footer {
+  background: #f1e9e4;
+  border-top: 1px solid var(--line);
+  margin-top: 60px;
+  padding: 26px 20px 40px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  text-align: center;
+}
+.footer a { color: var(--accent); }
+
+/* ----- Utility -------------------------------------------------------------------------- */
+.muted { color: var(--ink-soft); }
+.center { text-align: center; }
+
+/* ----- Small screens: tighten the masthead like the lab site does ------------- */
+@media (max-width: 700px) {
+  .topbar-inner { padding: 10px 16px 8px; gap: 8px 16px; }
+  .topbar .site-name { font-size: 19px; }
+  .topbar nav { gap: 14px; }
+  .topbar nav a { font-size: 13px; }
+}

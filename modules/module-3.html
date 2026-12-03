@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Module 3: Flight moves &amp; missions - Tello Drone Lab</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="site-name" href="../index.html">Tello<span>Drone</span>Lab</a>
+      <nav>
+        <a href="../index.html">Home</a>
+        <a href="module-1.html" class="active">Modules</a>
+        <a href="../index.html#downloads">Downloads</a>
+        <a href="../index.html#safety">Safety</a>
+              <a href="https://github.com/RoboX2020/tello-lab">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page has-nav">
+
+    <aside class="section-nav">
+      <div class="nav-title">Module 3</div>
+      <a href="#objectives">What you will learn</a>
+      <a href="#vocab">Key vocabulary</a>
+      <a href="#moves">The movement toolbox</a>
+      <a href="#moves-script">Try every move</a>
+      <a href="#square">Mission: fly a square</a>
+      <a href="#flips">Flips</a>
+      <a href="#yourturn">Your turn</a>
+    </aside>
+
+    <div class="content">
+
+      <div class="module-head">
+        <div class="kicker">Module 3 · Basics</div>
+        <h1>Flight moves &amp; missions</h1>
+        <p class="lede">
+          The full movement vocabulary: six directions, rotation, speed control and flips.
+          Then the big step - combining single moves into a planned mission that flies a square
+          and comes home.
+        </p>
+        <div class="meta">
+          <span>~1.5 hours</span>
+          <span>djitellopy</span>
+          <span>1 drone, direct hotspot</span>
+          <span>Needs clear floor space</span>
+        </div>
+      </div>
+
+      <h2 id="objectives">What you will learn</h2>
+      <ul>
+        <li>Every basic movement command and its limits</li>
+        <li>Why distances and angles are relative to the drone, not the room</li>
+        <li>How to plan a multi-step mission and keep it predictable</li>
+        <li>How to pace commands so the drone finishes one before the next begins</li>
+      </ul>
+
+      <h2 id="vocab">Key vocabulary</h2>
+      <ul>
+        <li><strong>Relative movement</strong> - <code>forward</code> means "the way the camera points", not "away from you". If the drone is facing you, its forward is your toward-you.</li>
+        <li><strong>Yaw</strong> - rotation around the vertical axis: spinning in place to face a new direction.</li>
+        <li><strong>Mission</strong> - a planned sequence of moves flown as one program.</li>
+        <li><strong>Drift</strong> - small position errors that add up over a mission. Indoor drones hold position well but not perfectly.</li>
+      </ul>
+
+      <h2 id="moves">The movement toolbox</h2>
+      <figure>
+        <div class="figure-box">
+          <img src="../assets/diagram-axes.svg" alt="Diagram of the Tello seen from above with forward, back, left, right, up, down and rotation arrows" width="620">
+        </div>
+        <figcaption>All moves are relative to the drone's nose. Rotate the drone and every direction rotates with it.</figcaption>
+      </figure>
+
+      <table>
+        <tr><th>djitellopy call</th><th>What it does</th><th>Valid range</th></tr>
+        <tr><td><code>move_forward(d)</code> / <code>move_back(d)</code></td><td>Fly forward or backward <code>d</code> cm</td><td>20-500 cm</td></tr>
+        <tr><td><code>move_left(d)</code> / <code>move_right(d)</code></td><td>Fly sideways <code>d</code> cm</td><td>20-500 cm</td></tr>
+        <tr><td><code>move_up(d)</code> / <code>move_down(d)</code></td><td>Climb or descend <code>d</code> cm</td><td>20-500 cm</td></tr>
+        <tr><td><code>rotate_clockwise(a)</code> / <code>rotate_counter_clockwise(a)</code></td><td>Spin in place <code>a</code> degrees</td><td>1-360 deg</td></tr>
+        <tr><td><code>set_speed(s)</code></td><td>Set flight speed</td><td>10-100 cm/s</td></tr>
+        <tr><td><code>flip("f")</code></td><td>Somersault: <code>"f"</code> forward, <code>"b"</code> back, <code>"l"</code> left, <code>"r"</code> right</td><td>needs healthy battery</td></tr>
+        <tr><td><code>get_height()</code> / <code>get_battery()</code></td><td>Read current height (cm) / charge (%)</td><td>any time</td></tr>
+      </table>
+
+      <div class="callout note">
+        <span class="callout-title">Note</span>
+        Each call is <strong>blocking</strong>: djitellopy waits for the drone's <code>ok</code> before returning.
+        A short <code>time.sleep()</code> after a move is still a good habit - it gives the drone a moment to
+        stop drifting before the next command.
+      </div>
+
+      <h2 id="moves-script">Try every move</h2>
+      <p>
+        This script exercises the whole toolbox once, slowly. Save as <code>moves_practice.py</code>
+        and fly it in a clear space:
+      </p>
+
+      <div class="codeblock">
+        <div class="filename">moves_practice.py</div>
+        <pre><code>from djitellopy import Tello
+import time
+
+drone = Tello()
+drone.connect()
+print(f"Battery: {drone.get_battery()}%")
+
+drone.takeoff()
+time.sleep(1)
+
+drone.set_speed(30)          # gentle speed while learning (cm/s)
+
+drone.move_up(40)            # climb to ~90 cm
+time.sleep(1)
+drone.move_forward(50)       # 50 cm the way the camera points
+time.sleep(1)
+drone.move_right(50)         # 50 cm to the drone's right
+time.sleep(1)
+drone.rotate_clockwise(90)   # quarter turn to the right
+time.sleep(1)
+drone.move_back(30)
+time.sleep(1)
+drone.move_down(40)          # back to hover height
+
+drone.land()
+print("Done.")</code></pre>
+      </div>
+
+      <div class="callout check">
+        <span class="callout-title">Checkpoint</span>
+        The drone climbs, walks through each move with a pause between them, and lands.
+        If any single move errored, the program stopped there - which move, and does the table above explain why?
+      </div>
+
+      <h2 id="square">Mission: fly a square</h2>
+      <p>
+        A square is the "hello world" of drone missions: four sides, four turns, back where it
+        started. Two ideas make it clean: a <strong>loop</strong> so each side is written once, and a
+        <strong>90 degree turn</strong> after every side.
+      </p>
+
+      <div class="codeblock">
+        <div class="filename">square_mission.py</div>
+        <pre><code>from djitellopy import Tello
+import time
+
+SIDE_CM = 80          # length of one side of the square
+PAUSE_S = 1           # settle time after every move
+
+drone = Tello()
+drone.connect()
+
+battery = drone.get_battery()
+print(f"Battery: {battery}%")
+if battery &lt; 30:
+    print("Charge first - a mission needs more battery than a hop.")
+    raise SystemExit
+
+drone.takeoff()
+time.sleep(1)
+
+for side in range(4):                 # a square has 4 sides
+    print(f"Side {side + 1} of 4")
+    drone.move_forward(SIDE_CM)       # fly one side
+    time.sleep(PAUSE_S)
+    drone.rotate_clockwise(90)        # turn for the next side
+    time.sleep(PAUSE_S)
+
+drone.land()
+print("Square complete - where did it actually land vs. where it started?")</code></pre>
+      </div>
+
+      <div class="callout note">
+        <span class="callout-title">Watch the landing spot</span>
+        It will not be exactly the takeoff spot. Small errors in each move and each turn add up -
+        that is <em>drift</em>, and managing it is half of real drone programming. Module 6 shows how
+        mission pads let the EDU correct its position mid-flight.
+      </div>
+
+      <h2 id="flips">Flips</h2>
+      <p>
+        <code>drone.flip("f")</code> (or <code>"b"</code>, <code>"l"</code>, <code>"r"</code>) makes the drone
+        somersault in that direction. Two rules:
+      </p>
+      <ul>
+        <li>The drone refuses to flip on a low battery - expect it to work only above roughly half charge.</li>
+        <li>A flip needs room above and around the drone. Never flip toward a person, a wall, or the ceiling.</li>
+      </ul>
+
+      <div class="your-turn" id="yourturn">
+        <h3>Your turn</h3>
+        <ol>
+          <li>Fly an equilateral triangle. What angle should each turn be? (Careful: the turn is the <em>outside</em> angle.)</li>
+          <li>Fly a square <em>counter-clockwise</em> instead of clockwise.</li>
+          <li>Fly your first initial in the air with moves and turns. Sketch the path on paper first, with distances.</li>
+          <li>Make the square mission print the battery after every side. How much does one square cost?</li>
+          <li>Challenge: write a function <code>fly_polygon(sides, side_cm)</code> that flies any regular polygon. Test it with 3, 4 and 6 sides.</li>
+        </ol>
+      </div>
+
+      <div class="prevnext">
+        <a href="module-2.html"><span class="dir">Previous - Module 2</span><br><span class="name">Setup &amp; your first flight program</span></a>
+        <a href="module-4.html" style="text-align:right;"><span class="dir">Next - Module 4</span><br><span class="name">Put the drone on a shared Wi-Fi network</span></a>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Tello Drone Lab · a <a href="https://www.prajvalarora.com">prajvalarora.com</a> project</p>
+  </footer>
+
+  <script src="../js/site.js"></script>
+</body>
+</html>

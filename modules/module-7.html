@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Module 7: Camera &amp; AI vision - Tello Drone Lab</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="site-name" href="../index.html">Tello<span>Drone</span>Lab</a>
+      <nav>
+        <a href="../index.html">Home</a>
+        <a href="module-1.html" class="active">Modules</a>
+        <a href="../index.html#downloads">Downloads</a>
+        <a href="../index.html#safety">Safety</a>
+              <a href="https://github.com/RoboX2020/tello-lab">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page has-nav">
+
+    <aside class="section-nav">
+      <div class="nav-title">Module 7</div>
+      <a href="#objectives">What you will learn</a>
+      <a href="#before">Before you start</a>
+      <a href="#stream">Open the video stream</a>
+      <a href="#loop">The see-decide-move loop</a>
+      <a href="#color">Project: follow a color</a>
+      <a href="#human">Project: follow a person</a>
+      <a href="#yourturn">Your turn</a>
+    </aside>
+
+    <div class="content">
+
+      <div class="module-head">
+        <div class="kicker">Module 7 · Advanced</div>
+        <h1>Camera &amp; AI vision</h1>
+        <p class="lede">
+          Give the drone eyes. You will open the live video stream, then build two real followers
+          from the course codebase: one that tracks a brightly colored object with classic computer
+          vision, and one that detects and follows a person with a neural network.
+        </p>
+        <div class="meta">
+          <span>~2 hours</span>
+          <span>OpenCV + MobileNet</span>
+          <span>1 drone, direct hotspot</span>
+          <span>Video needs hotspot mode</span>
+        </div>
+      </div>
+
+      <h2 id="objectives">What you will learn</h2>
+      <ul>
+        <li>How to receive the Tello's video stream in Python</li>
+        <li>The see-decide-move loop that every vision flyer is built on</li>
+        <li>Color tracking with HSV filtering, tuned live with trackbars</li>
+        <li>Person detection with a pre-trained MobileNet SSD neural network</li>
+        <li>Why smooth vision control uses the RC (joystick) channel instead of discrete moves</li>
+      </ul>
+
+      <h2 id="before">Before you start</h2>
+      <ul>
+        <li>Modules 1-3 complete; you are comfortable editing and running the flight scripts</li>
+        <li>One drone, and your computer connected to <em>its own hotspot</em> (Module 1 mode)</li>
+        <li>Packages: <code>pip install opencv-python numpy</code> (djitellopy already pulled these in, in Module 2)</li>
+      </ul>
+      <div class="callout note">
+        <span class="callout-title">Video is single-drone only</span>
+        The Tello only streams video on its own hotspot. On the shared swarm network from Modules
+        4-6 there is no video feed - so vision work means one drone, direct connection.
+      </div>
+
+      <h2 id="stream">Open the video stream</h2>
+      <p>
+        The stream is off until you ask for it. Three steps: <code>streamon</code>, a short wait, then
+        hand the stream address (<code>udp://@0.0.0.0:11111</code>) to OpenCV:
+      </p>
+      <div class="codeblock">
+        <div class="filename">stream_test.py</div>
+        <pre><code>import cv2
+import time
+from djitellopy import Tello
+
+drone = Tello()
+drone.connect()
+drone.streamon()
+time.sleep(2)   # give the drone a moment to start streaming
+
+cap = cv2.VideoCapture("udp://@0.0.0.0:11111", cv2.CAP_FFMPEG)
+
+# Warmup: the first h264 frames arrive corrupt until the stream settles.
+# Skip frames until a whole valid frame arrives (or 10 s pass).
+start = time.time()
+frame = None
+while time.time() - start &lt; 10:
+    ok, frame = cap.read()
+    if ok and frame is not None and frame.size &gt; 0:
+        break
+    time.sleep(0.1)
+
+if frame is None:
+    print("No video. Are you on the drone's own hotspot?")
+else:
+    print(f"Streaming: {frame.shape[1]}x{frame.shape[0]} pixels")
+    cv2.imshow("Tello camera - press q to quit", frame)
+    while True:
+        ok, frame = cap.read()
+        if not ok:
+            continue            # UDP drops frames sometimes; just skip them
+        cv2.imshow("Tello camera - press q to quit", frame)
+        if cv2.waitKey(1) &amp; 0xFF == ord('q'):
+            break
+
+cap.release()
+drone.streamoff()
+cv2.destroyAllWindows()</code></pre>
+      </div>
+      <div class="callout check">
+        <span class="callout-title">Checkpoint</span>
+        A window opens with the drone's live view. Two details in this script save every beginner
+        an hour: the warmup loop (first frames are corrupt, that is normal) and skipping
+        <code>not ok</code> frames (UDP drops packets, that is normal too).
+      </div>
+
+      <h2 id="loop">The see-decide-move loop</h2>
+      <figure>
+        <div class="figure-box">
+          <img src="../assets/diagram-vision.svg" alt="Diagram of the vision control loop: camera to OpenCV to detection to a flight command, looping" width="640">
+        </div>
+        <figcaption>Every vision flyer in this module is this loop. Only the "detect" step changes.</figcaption>
+      </figure>
+      <p>Both projects steer with the same two rules:</p>
+      <ul>
+        <li><strong>Target left/right of the frame center?</strong> Yaw a small step toward it.</li>
+        <li><strong>Target too small/large?</strong> Its apparent size is a proxy for distance - move forward if too small, back if too large, hover when it is in the sweet spot.</li>
+      </ul>
+
+      <h2 id="color">Project 1: follow a color</h2>
+      <p>
+        <code>color_follow.py</code> (full file in the starter package) tracks a brightly colored object -
+        red by default. Instead of a neural network it uses <strong>HSV color filtering</strong>: convert
+        each frame from RGB to HSV, keep only pixels inside a hue range, and take the biggest blob.
+        It is fast (under a millisecond per frame) and needs no model files.
+      </p>
+      <p>The heart of the detector:</p>
+      <div class="codeblock without-name">
+        <pre><code># Red wraps around H=0/180 in the HSV wheel, so we keep two ranges and OR them.
+lower1, upper1 = np.array([0, 120, 70]),  np.array([10, 255, 255])
+lower2, upper2 = np.array([170, 120, 70]), np.array([180, 255, 255])
+
+hsv  = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+mask = cv2.inRange(hsv, lower1, upper1) | cv2.inRange(hsv, lower2, upper2)
+contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+biggest = max(contours, key=cv2.contourArea)   # biggest red blob = the target</code></pre>
+      </div>
+      <p>
+        And the steering: because detection runs many times per second, the script flies with the
+        <strong>RC channel</strong> (<code>fly.set_rc(...)</code>) - continuous joystick-style velocities, capped
+        small - instead of discrete <code>forward(20)</code> hops. That is what makes the following smooth
+        instead of jerky. An on-screen trackbar window lets you retune the HSV range live; hold up a
+        red object and drag the sliders until only it lights up in the mask.
+      </p>
+      <div class="codeblock without-name">
+        <pre><code>venv/bin/python color_follow.py    # or: python color_follow.py</code></pre>
+      </div>
+
+      <h2 id="human">Project 2: follow a person (AI vision)</h2>
+      <p>
+        <code>human_follow.py</code> (full file in the starter package) swaps the detector for a real
+        neural network: <strong>SSD MobileNet v2</strong> trained on the COCO dataset, running through
+        OpenCV's DNN module - no TensorFlow install needed.
+      </p>
+
+      <h3 id="get-model">Get the model files</h3>
+      <p>
+        The model is about 200 MB, so it is not in the starter ZIP. Download the official
+        TensorFlow model-zoo package and unpack it next to your scripts:
+      </p>
+      <div class="codeblock without-name">
+        <pre><code>curl -O http://download.tensorflow.org/models/object_detection/ssd_mobilenet_v2_coco_2018_03_29.tar.gz
+tar -xzf ssd_mobilenet_v2_coco_2018_03_29.tar.gz</code></pre>
+      </div>
+      <p>
+        You need two files, both already laid out in the starter package's expected locations:
+        <code>ssd_mobilenet_v2_coco_2018_03_29/frozen_inference_graph.pb</code> (the network) from that
+        download, and <code>ssd_mobilenet_v2_coco_2018_03_29.pbtxt</code> (its config, included in the
+        starter package).
+      </p>
+
+      <p>The heart of the detector and the control logic:</p>
+      <div class="codeblock without-name">
+        <pre><code>net = cv2.dnn.readNetFromTensorflow(MODEL_PB, MODEL_PBTXT)
+PERSON_CLASS_ID = 1          # COCO class 1 is "person"
+
+blob = cv2.dnn.blobFromImage(frame, size=(300, 300), swapRB=True, crop=False)
+net.setInput(blob)
+detections = net.forward()   # each: [_, class_id, confidence, x1, y1, x2, y2]
+
+# Keep the most confident person detections, then pick the LARGEST box:
+# the closest person is usually the one you want to follow.
+
+# Steering (same two rules as the color follower):
+#   center_x of the box vs frame center  -&gt;  yaw left / right
+#   box width vs TARGET_WIDTH            -&gt;  forward / back / hover</code></pre>
+      </div>
+
+      <div class="codeblock without-name">
+        <pre><code>venv/bin/python human_follow.py    # press q in the video window to land and quit</code></pre>
+      </div>
+
+      <div class="callout warn">
+        <span class="callout-title">Fly followers responsibly</span>
+        A following drone is making its own decisions many times per second. Fly in a large clear
+        room, keep the speed caps small (the scripts start at 20 cm steps / capped RC values), keep
+        a hand near the keyboard, and never test person-following with someone who has not agreed
+        to be followed by a drone.
+      </div>
+
+      <div class="your-turn" id="yourturn">
+        <h3>Your turn</h3>
+        <ol>
+          <li>Retune the color follower for a blue object using only the trackbars. Record the HSV range that works, then hard-code it as the new default.</li>
+          <li>Add vertical following to the color tracker: use the blob's height in the frame to command gentle up/down RC values.</li>
+          <li>COCO knows 80 objects. Change <code>PERSON_CLASS_ID</code> to follow something else (a sports ball is 32, a bottle is 39). What breaks, what still works?</li>
+          <li>Log every detection (timestamp, box size, command sent) to a CSV file during a 30-second follow, then plot it. How noisy is the steering?</li>
+          <li>Make the person follower land itself if it loses the target for more than 5 seconds.</li>
+        </ol>
+      </div>
+
+      <div class="prevnext">
+        <a href="module-6.html"><span class="dir">Previous - Module 6</span><br><span class="name">Swarm coordination &amp; mission-pad search</span></a>
+        <a href="module-8.html" style="text-align:right;"><span class="dir">Next - Module 8</span><br><span class="name">Advanced projects: swarm + AI vision</span></a>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Tello Drone Lab · a <a href="https://www.prajvalarora.com">prajvalarora.com</a> project</p>
+  </footer>
+
+  <script src="../js/site.js"></script>
+</body>
+</html>

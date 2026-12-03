@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Module 1: Meet the Tello EDU &amp; connect to its hotspot - Tello Drone Lab</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="site-name" href="../index.html">Tello<span>Drone</span>Lab</a>
+      <nav>
+        <a href="../index.html">Home</a>
+        <a href="module-1.html" class="active">Modules</a>
+        <a href="../index.html#downloads">Downloads</a>
+        <a href="../index.html#safety">Safety</a>
+              <a href="https://github.com/RoboX2020/tello-lab">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page has-nav">
+
+    <!-- Left rail: section nav (highlighted by js/site.js as you scroll) -->
+    <aside class="section-nav">
+      <div class="nav-title">Module 1</div>
+      <a href="#objectives">What you will learn</a>
+      <a href="#before">Before you start</a>
+      <a href="#vocab">Key vocabulary</a>
+      <a href="#hardware">Meet the hardware</a>
+      <a href="#connect">Connect to the hotspot</a>
+      <a href="#how">How the control link works</a>
+      <a href="#reset">Resetting the drone</a>
+      <a href="#yourturn">Your turn</a>
+    </aside>
+
+    <div class="content">
+
+      <!-- Module header: kicker, title, summary, and the meta chips -->
+      <div class="module-head">
+        <div class="kicker">Module 1 · Basics</div>
+        <h1>Meet the Tello EDU &amp; connect to its hotspot</h1>
+        <p class="lede">
+          No flying yet. In this module you power up the drone, learn its parts, and connect
+          your computer to the Wi-Fi network the drone itself creates. Everything else in the
+          course builds on this connection.
+        </p>
+        <div class="meta">
+          <span>~45 min</span>
+          <span>No code yet</span>
+          <span>Hardware: Tello EDU</span>
+          <span>Nothing to install</span>
+        </div>
+      </div>
+
+      <h2 id="objectives">What you will learn</h2>
+      <ul>
+        <li>The parts of the Tello EDU and what each one does</li>
+        <li>Where to find the drone's serial number (you will need it from Module 4 on)</li>
+        <li>How to connect a computer to the drone's own Wi-Fi hotspot</li>
+        <li>What actually travels between your computer and the drone</li>
+        <li>How to reset the drone back to factory Wi-Fi settings</li>
+      </ul>
+
+      <h2 id="before">Before you start</h2>
+      <ul>
+        <li>A Tello EDU with its battery, and a micro-USB cable + USB charger</li>
+        <li>Any computer with Wi-Fi (Windows, macOS or Linux)</li>
+        <li>Propeller guards attached</li>
+      </ul>
+      <div class="callout note">
+        <span class="callout-title">Tello vs Tello EDU</span>
+        The <em>original Tello</em> and the <em>Tello EDU</em> look identical. Two differences matter for this
+        course: only the EDU can join an external Wi-Fi network (needed for swarming, Module 4), and only
+        the EDU understands mission pads (Module 6). Modules 1-3 and 7 work with either model.
+      </div>
+
+      <h2 id="vocab">Key vocabulary</h2>
+      <ul>
+        <li><strong>Hotspot / access point (AP)</strong> - a Wi-Fi network a device creates for others to join. Out of the box, the Tello <em>is</em> a hotspot.</li>
+        <li><strong>SSID</strong> - a Wi-Fi network's name, like <code>TELLO-5C1A2B</code>.</li>
+        <li><strong>Serial number (SN)</strong> - the drone's unique ID. Used later to tell drones apart in a swarm.</li>
+        <li><strong>SDK</strong> - "software development kit": the documented set of text commands the drone understands.</li>
+        <li><strong>UDP</strong> - the lightweight way the drone and your computer send those commands back and forth.</li>
+      </ul>
+
+      <h2 id="hardware">Meet the hardware</h2>
+      <ol>
+        <li><strong>Battery.</strong> Slides into the back. Charge it in the drone over micro-USB; the status LED blinks blue while charging and goes solid when full.</li>
+        <li><strong>Power button.</strong> On the side. Press once to turn on, press and hold to turn off.</li>
+        <li><strong>Status LED.</strong> On the front. Slow-blinking yellow means "on, waiting for a connection".</li>
+        <li><strong>Camera.</strong> On the nose. Streams video and (on the EDU) reads mission pads.</li>
+        <li><strong>Downward sensors.</strong> Underneath: a small camera and infrared sensor that let the drone hold its position indoors. They need decent light and a floor with some texture or pattern; plain shiny floors confuse them.</li>
+        <li><strong>Propeller guards.</strong> The plastic frames around the props. Leave them on for this entire course.</li>
+        <li><strong>Serial number sticker.</strong> Inside the battery compartment. It looks like <code>0TQ3H4W00SK011</code>. Write yours down now - from Module 4 onward, every script addresses drones by serial number.</li>
+      </ol>
+      <div class="callout check">
+        <span class="callout-title">Checkpoint</span>
+        You have the drone charged, you know where the power button, LED, camera and serial
+        sticker are, and your serial number is written down.
+      </div>
+
+      <h2 id="connect">Connect your computer to the drone's hotspot</h2>
+      <p>
+        Out of the box, a powered-on Tello broadcasts its own Wi-Fi network. That is the link your
+        code will use. Steps:
+      </p>
+      <ol>
+        <li>Put the drone on a flat surface and press the power button. The LED starts blinking yellow.</li>
+        <li>On your computer, open the Wi-Fi network list, exactly as if you were joining home Wi-Fi.</li>
+        <li>Join the network named <code>TELLO-XXXXXX</code> (each drone has its own suffix). No password by default.</li>
+        <li>Stay on this network for Modules 1-3 and Module 7. Your computer will not have internet while connected to the drone - that is normal.</li>
+      </ol>
+
+      <figure>
+        <div class="figure-box">
+          <img src="../assets/diagram-hotspot.svg" alt="Diagram: a laptop connected directly to the Tello's own Wi-Fi network, with command, video and state channels labelled" width="640">
+        </div>
+        <figcaption>Direct mode: your computer joins the drone's own network. One drone at a time.</figcaption>
+      </figure>
+
+      <h2 id="how">How the control link works</h2>
+      <p>
+        When your computer is on the Tello's network, the drone is reachable at the fixed address
+        <code>192.168.10.1</code>. Your code talks to it with short text commands over UDP:
+      </p>
+      <table>
+        <tr><th>Channel</th><th>Direction</th><th>Carries</th></tr>
+        <tr><td>Port <code>8889</code></td><td>computer -&gt; drone</td><td>Commands: <code>takeoff</code>, <code>forward 50</code>, <code>land</code>, ...</td></tr>
+        <tr><td>Port <code>8889</code></td><td>drone -&gt; computer</td><td>Replies: <code>ok</code>, <code>error</code>, or an answer like <code>80</code> for <code>battery?</code></td></tr>
+        <tr><td>Port <code>11111</code></td><td>drone -&gt; computer</td><td>The video stream (after <code>streamon</code>) - used in Module 7</td></tr>
+        <tr><td>Port <code>8890</code></td><td>drone -&gt; computer</td><td>A constant stream of state: speed, height, battery, attitude</td></tr>
+      </table>
+      <div class="callout note">
+        <span class="callout-title">Why this matters</span>
+        You will never write raw UDP yourself - libraries do it for you. But when something fails,
+        knowing "commands go to 192.168.10.1:8889 and the answer comes back on the same port" turns a
+        mystery into a checklist: am I on the drone's Wi-Fi? Is the drone on? Is anything else already talking to it?
+      </div>
+
+      <h2 id="reset">Resetting the drone</h2>
+      <p>
+        In Module 4 you will teach the drone to join a different Wi-Fi network. To bring it back to its
+        own hotspot: turn it on, then <strong>hold the power button for 5-10 seconds</strong> until the LED
+        blinks rapidly. The drone forgets the saved network and broadcasts its own <code>TELLO-XXXXXX</code>
+        network again.
+      </p>
+
+      <div class="your-turn" id="yourturn">
+        <h3>Your turn</h3>
+        <ol>
+          <li>Power on the drone and find its network on your computer. What is the exact SSID?</li>
+          <li>Find and record your drone's serial number without looking it up in software.</li>
+          <li>If you have two drones: connect to each in turn and record both SSIDs and both serial numbers in a small table. You will use this table from Module 4 onward.</li>
+          <li>Explain in one sentence why your computer loses internet access while connected to the drone.</li>
+        </ol>
+      </div>
+
+      <div class="prevnext">
+        <a href="../index.html"><span class="dir">Back</span><br><span class="name">Course home</span></a>
+        <a href="module-2.html" style="text-align:right;"><span class="dir">Next - Module 2</span><br><span class="name">Setup &amp; your first flight program</span></a>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Tello Drone Lab · a <a href="https://www.prajvalarora.com">prajvalarora.com</a> project</p>
+  </footer>
+
+  <script src="../js/site.js"></script>
+</body>
+</html>

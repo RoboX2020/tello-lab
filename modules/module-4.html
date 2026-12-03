@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Module 4: Put the drone on a shared Wi-Fi network - Tello Drone Lab</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="site-name" href="../index.html">Tello<span>Drone</span>Lab</a>
+      <nav>
+        <a href="../index.html">Home</a>
+        <a href="module-1.html" class="active">Modules</a>
+        <a href="../index.html#downloads">Downloads</a>
+        <a href="../index.html#safety">Safety</a>
+              <a href="https://github.com/RoboX2020/tello-lab">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page has-nav">
+
+    <aside class="section-nav">
+      <div class="nav-title">Module 4</div>
+      <a href="#objectives">What you will learn</a>
+      <a href="#why">Why station mode</a>
+      <a href="#vocab">Key vocabulary</a>
+      <a href="#library">Install the swarm library</a>
+      <a href="#configure">Configure the drone</a>
+      <a href="#verify">Verify it worked</a>
+      <a href="#trouble">Troubleshooting</a>
+      <a href="#yourturn">Your turn</a>
+    </aside>
+
+    <div class="content">
+
+      <div class="module-head">
+        <div class="kicker">Module 4 · Intermediate</div>
+        <h1>Put the drone on a shared Wi-Fi network</h1>
+        <p class="lede">
+          So far the drone hosted the network and your computer joined it - which limits you to one
+          drone. This module flips it around: the Tello EDU learns to join your router, so your
+          computer and any number of drones can all live on one network. This is the key that
+          unlocks swarming.
+        </p>
+        <div class="meta">
+          <span>~45 min</span>
+          <span>No flying</span>
+          <span>Tello EDU only</span>
+          <span>A Wi-Fi router or phone hotspot</span>
+        </div>
+      </div>
+
+      <h2 id="objectives">What you will learn</h2>
+      <ul>
+        <li>The difference between the drone's hotspot mode and station mode</li>
+        <li>How to send a drone your Wi-Fi name and password with <code>set_ap_wifi()</code></li>
+        <li>How the swarm library finds drones on a network by serial number</li>
+        <li>How to bring a drone back to hotspot mode (reset)</li>
+      </ul>
+
+      <h2 id="why">Why station mode</h2>
+      <p>
+        In hotspot mode your computer can talk to exactly one drone, because it can only join one
+        Wi-Fi network at a time. In <strong>station mode</strong> the drone joins an ordinary router as a
+        client, just like your phone does. Put your computer and every drone on that same router,
+        and one program can reach all of them at once.
+      </p>
+      <figure>
+        <div class="figure-box">
+          <img src="../assets/diagram-station.svg" alt="Diagram: a Wi-Fi router with a laptop and four Tello drones all connected to it" width="640">
+        </div>
+        <figcaption>Station mode: everything joins the router. One program can now address every drone.</figcaption>
+      </figure>
+      <div class="callout note">
+        <span class="callout-title">The trade-off</span>
+        Video streaming (Module 7) only works in direct hotspot mode, one drone at a time. Plan
+        vision work for a single drone on its own hotspot, and swarm work for station mode.
+      </div>
+
+      <h2 id="vocab">Key vocabulary</h2>
+      <ul>
+        <li><strong>Station mode</strong> - the drone behaves as a Wi-Fi client of your router instead of hosting its own network.</li>
+        <li><strong>SSID / password</strong> - the name and password of the router the drone should join. 2.4 GHz networks only.</li>
+        <li><strong>Subnet</strong> - the block of local addresses (like <code>192.168.1.x</code>) the router hands out. The library scans it to find drones.</li>
+      </ul>
+
+      <h2 id="library">Install the swarm library</h2>
+      <p>
+        From here on we use the <strong>FlyTello</strong> library: three files (<code>fly_tello.py</code>,
+        <code>comms_manager.py</code>, <code>tello.py</code>) from the open-source TelloEduSwarmSearch
+        project, already included in the <a href="../index.html#downloads">starter package</a>. It needs two
+        small packages of its own:
+      </p>
+      <div class="codeblock without-name">
+        <pre><code>pip install netifaces netaddr</code></pre>
+      </div>
+      <p>
+        Copy the <code>TelloEduSwarmSearch</code> folder from the starter package into your project
+        folder, and put your scripts next to it (or beside its files, like the examples do).
+      </p>
+
+      <h2 id="configure">Configure the drone</h2>
+      <ol>
+        <li>Power on the drone and connect your computer to its <code>TELLO-XXXXXX</code> hotspot (Module 1 mode).</li>
+        <li>Find the drone's serial number. It is on the sticker in the battery compartment - or pass <code>'XXX'</code> as the serial and FlyTello will print the real one when it connects.</li>
+        <li>Save and run this script, edited with your serial number and your router's name and password:</li>
+      </ol>
+
+      <div class="codeblock">
+        <div class="filename">connect_wifi.py</div>
+        <pre><code>from fly_tello import FlyTello
+
+# 1. Replace with your actual drone's serial number
+my_tellos = ['0TQ3XXXXXXXXXX']
+
+with FlyTello(my_tellos) as fly:
+    print("Sending Wi-Fi credentials to the drone...")
+
+    # 2. Replace with your Wi-Fi name (SSID) and password
+    fly.set_ap_wifi(ssid='YourNetworkName', password='YourNetworkPassword')
+
+    print("Done! The drone will now join that network every time it boots.")</code></pre>
+      </div>
+
+      <p>What happens next:</p>
+      <ol>
+        <li>The drone saves the credentials and joins your router. Its own hotspot disappears - your computer will drop off it. That is expected.</li>
+        <li>Join your computer to the same router (the network you just gave the drone).</li>
+        <li>From now on the drone joins that router on every boot, until you reset it (hold the power button 5-10 seconds).</li>
+      </ol>
+
+      <h2 id="verify">Verify it worked</h2>
+      <p>
+        With computer and drone both on the router, run the same script shape again - FlyTello scans
+        your subnet, finds each drone, checks its serial number, and only then accepts commands:
+      </p>
+      <div class="codeblock">
+        <div class="filename">verify_network.py</div>
+        <pre><code>from fly_tello import FlyTello
+
+my_tellos = ['0TQ3XXXXXXXXXX']   # your serial number
+
+with FlyTello(my_tellos) as fly:
+    # No flying - just ask questions. If these answer, the network link works.
+    fly.get_battery()   # prints the battery level
+    fly.get_wifi()      # prints Wi-Fi signal strength
+    fly.get_sdk()       # prints the SDK version</code></pre>
+      </div>
+      <div class="callout check">
+        <span class="callout-title">Checkpoint</span>
+        The script finds your drone by serial number on the shared network and prints real answers.
+        If you got answers with your computer on the router (not on <code>TELLO-XXXXXX</code>), station
+        mode is working.
+      </div>
+
+      <h2 id="trouble">Troubleshooting</h2>
+      <table>
+        <tr><th>Symptom</th><th>Most likely cause and fix</th></tr>
+        <tr>
+          <td>Drone never joins the router</td>
+          <td>Wrong SSID/password (they are case-sensitive), or the network is 5 GHz only - the Tello needs 2.4 GHz. Reset the drone and re-run the configuration script.</td>
+        </tr>
+        <tr>
+          <td><code>FlyTello</code> never finds the drone</td>
+          <td>Computer and drone are on different networks, or the router isolates clients from each other (common on "guest" networks - use a normal network). Scanning 254 addresses takes a while; give it a minute.</td>
+        </tr>
+        <tr>
+          <td>Serial number mismatch errors</td>
+          <td>You typed the wrong serial. Pass <code>['XXX']</code> once to have the library print the real serial of whatever drone it finds.</td>
+        </tr>
+        <tr>
+          <td>Want the old hotspot mode back</td>
+          <td>Hold the power button 5-10 seconds until the LED blinks rapidly. The drone forgets the router and broadcasts <code>TELLO-XXXXXX</code> again.</td>
+        </tr>
+      </table>
+
+      <div class="your-turn" id="yourturn">
+        <h3>Your turn</h3>
+        <ol>
+          <li>Configure two drones onto the same router, one at a time. Verify both answer in a single run of <code>verify_network.py</code> with both serials in <code>my_tellos</code>.</li>
+          <li>Record each drone's serial, color label, and assigned number (1, 2, 3...) in the table you started in Module 1. In a swarm, the list order in your script <em>is</em> the drone's number.</li>
+          <li>Explain to a partner why swarming is impossible in hotspot mode but natural in station mode.</li>
+        </ol>
+      </div>
+
+      <div class="prevnext">
+        <a href="module-3.html"><span class="dir">Previous - Module 3</span><br><span class="name">Flight moves &amp; missions</span></a>
+        <a href="module-5.html" style="text-align:right;"><span class="dir">Next - Module 5</span><br><span class="name">Fly multiple drones</span></a>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>Tello Drone Lab · a <a href="https://www.prajvalarora.com">prajvalarora.com</a> project</p>
+  </footer>
+
+  <script src="../js/site.js"></script>
+</body>
+</html>
